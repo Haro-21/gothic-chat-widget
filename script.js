@@ -1,5 +1,6 @@
 const MAX_MENSAJES = 4;
-const CANAL_TWITCH = "elviravon_vt"; // tu canal en minúsculas para IRC
+const TIEMPO_VIDA_MS = 30000; // 30 segundos por mensaje
+const CANAL_TWITCH = "elviravon_vt";
 
 const container = document.getElementById('chat-container');
 
@@ -81,6 +82,29 @@ function renderBadges(badges = []) {
     .join('');
 }
 
+/* ---------------- DESVANECER Y ELIMINAR ---------------- */
+
+function desvanecerYEliminar(msgElement) {
+  if (!msgElement || !msgElement.isConnected) return;
+  if (msgElement.classList.contains('desapareciendo')) return;
+
+  // Cancelar su temporizador si lo tiene
+  const timerId = msgElement.dataset.timerId;
+  if (timerId) {
+    clearTimeout(Number(timerId));
+    delete msgElement.dataset.timerId;
+  }
+
+  msgElement.classList.add('desapareciendo');
+
+  const eliminar = () => {
+    if (msgElement.isConnected) msgElement.remove();
+  };
+
+  msgElement.addEventListener('animationend', eliminar, { once: true });
+  setTimeout(eliminar, 500); // respaldo
+}
+
 /* ---------------- AGREGAR MENSAJE ---------------- */
 
 function agregarMensaje(nombre, texto, badges = []) {
@@ -120,24 +144,27 @@ function agregarMensaje(nombre, texto, badges = []) {
     </div>
   `;
 
-  container.insertAdjacentHTML('beforeend', msgHTML);
+  // Nuevo mensaje SIEMPRE a la izquierda
+  container.insertAdjacentHTML('afterbegin', msgHTML);
 
-  const nuevoMsg = container.lastElementChild;
+  const nuevoMsg = container.firstElementChild;
   requestAnimationFrame(() => actualizarRosasPorAncho(nuevoMsg));
 
-  /* Si pasa del límite, desvanece al más viejo (NO borra todo) */
-  while (container.children.length > MAX_MENSAJES) {
-    const viejo = container.firstElementChild;
-    if (!viejo) break;
+  // Temporizador de 30 s para este mensaje
+  const timerId = setTimeout(() => {
+    desvanecerYEliminar(nuevoMsg);
+  }, TIEMPO_VIDA_MS);
 
-    if (viejo.classList.contains('desapareciendo')) break;
+  nuevoMsg.dataset.timerId = String(timerId);
 
-    viejo.classList.add('desapareciendo');
+  // Si supera el máximo, sale el más viejo (el de la derecha)
+  const activos = Array.from(container.children).filter(
+    (el) => !el.classList.contains('desapareciendo')
+  );
 
-    const eliminar = () => viejo.remove();
-    viejo.addEventListener('animationend', eliminar, { once: true });
-    setTimeout(eliminar, 500);
-    break;
+  while (activos.length > MAX_MENSAJES) {
+    const viejo = activos.pop(); // el último = más viejo = derecha
+    if (viejo) desvanecerYEliminar(viejo);
   }
 }
 
@@ -154,7 +181,6 @@ function parseTags(tagString = '') {
 }
 
 function obtenerBadgesDesdeTwitch(tags) {
-  // IRC entrega: badges=broadcaster/1,subscriber/12
   const raw = tags['badges'] || '';
   if (!raw) return [];
 
@@ -171,7 +197,6 @@ function conectarChatTwitch() {
   const ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
 
   ws.onopen = () => {
-    // Login anónimo: no requiere token
     ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');
     ws.send('PASS SCHMOOPIIE');
     ws.send('NICK justinfan12345');
@@ -181,17 +206,14 @@ function conectarChatTwitch() {
   ws.onmessage = (event) => {
     const raw = event.data;
 
-    // Mantener viva la conexión
     if (raw.includes('PING')) {
       ws.send('PONG :tmi.twitch.tv');
       return;
     }
 
-    // Pueden venir varias líneas en un solo frame
     raw.split('\r\n').forEach((line) => {
       if (!line) return;
 
-      // Formato con tags: @badge-info=;badges=... :nick!nick@nick.tmi.twitch.tv PRIVMSG #canal :mensaje
       const match = line.match(/^(?:@([^ ]+) )?:([^!]+)![^ ]+ PRIVMSG #[^ ]+ :(.*)$/);
       if (!match) return;
 
@@ -210,7 +232,6 @@ function conectarChatTwitch() {
   };
 
   ws.onclose = () => {
-    // Reconectar automáticamente si se cae
     setTimeout(conectarChatTwitch, 3000);
   };
 }
