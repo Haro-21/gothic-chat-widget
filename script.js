@@ -238,3 +238,60 @@ if (modoTest && panel) {
   conectarTwitchChat(params.get('channel') || 'ElviraVon_VT');
 }
 
+const badgeCache = new Map();
+const STORAGE_KEY = 'twitch_badges_cache_v1';
+
+try {
+  const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || '{}');
+  Object.entries(saved).forEach(([k, v]) => badgeCache.set(k, v));
+} catch (_) {}
+
+function guardarCacheBadges() {
+  try {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(Object.fromEntries(badgeCache)));
+  } catch (_) {}
+}
+
+async function resolverUrlBadgeTwitch(channelLogin, type, version = '1') {
+  const key = `${channelLogin}:${type}:${version}`;
+  if (badgeCache.has(key)) return badgeCache.get(key);
+
+  // Consulta global + canal (si falla CORS o red, devuelve '' y cae a tu píldora/♡)
+  try {
+    const res = await fetch(`https://api.ivr.fi/v2/twitch/chat/badges?channel=${encodeURIComponent(channelLogin)}`);
+    if (!res.ok) throw new Error('HTTP');
+    const data = await res.json();
+    const grupos = Array.isArray(data) ? data : [];
+
+    for (const grupo of grupos) {
+      const setId = grupo?.set_id;
+      const versions = Array.isArray(grupo?.versions) ? grupo.versions : [];
+      for (const ver of versions) {
+        const url = ver?.image_url_2x || ver?.image_url_1x || ver?.image_url_4x || '';
+        if (setId && ver?.id && url) {
+          badgeCache.set(`${channelLogin}:${setId}:${ver.id}`, url);
+        }
+      }
+    }
+    guardarCacheBadges();
+    return badgeCache.get(key) || '';
+  } catch (_) {
+    badgeCache.set(key, '');
+    return '';
+  }
+}
+
+async function enriquecerBadgesOficiales(badges, channelLogin) {
+  const lista = Array.isArray(badges) ? badges : [];
+  return Promise.all(
+    lista.map(async (b) => {
+      if (b?.url) return b;
+      const tipo = String(b?.type || '').toLowerCase();
+      const ver = String(b?.version || '1');
+      if (!tipo || tipo === 'follower') return b;
+      const url = await resolverUrlBadgeTwitch(channelLogin, tipo, ver);
+      return url ? { ...b, url } : b;
+    })
+  );
+}
+
