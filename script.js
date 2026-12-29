@@ -196,7 +196,7 @@ function conectarChatTwitch() {
     ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');
     ws.send('PASS SCHMOOPIIE');
     ws.send('NICK justinfan12345');
-    ws.send(`JOIN #${CANAL_TWITCH}`);
+    ws.send(`JOIN #${elviravon_vt}`);
   };
 
   ws.onmessage = (event) => {
