@@ -1,13 +1,12 @@
 const TIEMPO_VIDA_MS = 30000; // 30 segundos por mensaje
 const CANAL_TWITCH = "elviravon_vt";
-const CANAL_ID = "929813068"; // Tu ID real de Twitch
+const CANAL_ID = "929813068";
 
 const container = document.getElementById('chat-container');
 
 /* ---------------- DICCIONARIO DE EMOTES ---------------- */
-const EMOTES = new Map(); // nombre del emote -> URL de la imagen
+const EMOTES = new Map();
 
-// Inyecta un estilo mínimo para los emotes sin tocar style.css
 (function inyectarEstiloEmotes() {
   const style = document.createElement('style');
   style.textContent = `
@@ -36,7 +35,7 @@ function fetchConTimeout(url, ms = 4000) {
 async function cargarEmotes() {
   // 1. BTTV del canal
   try {
-    const r = await fetchConTimeout(`https://api.betterttv.net/3/cached/users/twitch/${929813068}`);
+    const r = await fetchConTimeout(`https://api.betterttv.net/3/cached/users/twitch/${CANAL_ID}`);
     if (r.ok) {
       const d = await r.json();
       [...(d.channelEmotes || []), ...(d.sharedEmotes || [])].forEach(e => {
@@ -47,7 +46,7 @@ async function cargarEmotes() {
 
   // 2. 7TV del canal
   try {
-    const r = await fetchConTimeout(`https://7tv.io/v3/users/twitch/${929813068}`);
+    const r = await fetchConTimeout(`https://7tv.io/v3/users/twitch/${CANAL_ID}`);
     if (r.ok) {
       const d = await r.json();
       (d?.emote_set?.emotes || []).forEach(e => {
@@ -59,7 +58,7 @@ async function cargarEmotes() {
 
   // 3. FFZ del canal
   try {
-    const r = await fetchConTimeout(`https://api.frankerfacez.com/v1/room/${elviravon_vt}`);
+    const r = await fetchConTimeout(`https://api.frankerfacez.com/v1/room/${CANAL_TWITCH}`);
     if (r.ok) {
       const d = await r.json();
       Object.values(d?.sets || {}).forEach(set => {
@@ -114,7 +113,7 @@ function parseTwitchEmotes(emotesTag) {
 function reemplazarEmotes(textoEscapado, twitchEmotes = []) {
   const chars = Array.from(textoEscapado);
 
-  const emoteMap = new Map(); // inicio -> { fin, id }
+  const emoteMap = new Map();
   twitchEmotes.forEach(({ id, ranges }) => {
     ranges.forEach(([start, end]) => {
       emoteMap.set(start, { end, id });
@@ -136,7 +135,6 @@ function reemplazarEmotes(textoEscapado, twitchEmotes = []) {
     }
   }
 
-  // Buscar emotes de terceros por palabra
   return html.split(/(<[^>]+>|\s+)/).map(part => {
     if (part.startsWith('<') || /^\s+$/.test(part) || !part) return part;
     const url = EMOTES.get(part);
@@ -205,8 +203,8 @@ function conectarChatTwitch() {
     ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');
     ws.send('PASS SCHMOOPIIE');
     ws.send('NICK justinfan12345');
-    ws.send(`JOIN #${elviravon_vt}`);
-    console.log('Conectado al chat de', elviravon_vt);
+    ws.send('JOIN #' + CANAL_TWITCH); // ← aquí estaba el error: ahora usa la constante con comillas
+    console.log('Conectado al chat de', CANAL_TWITCH);
   };
 
   ws.onmessage = (event) => {
@@ -245,6 +243,5 @@ function conectarChatTwitch() {
   };
 }
 
-/* Arrancar: el chat se conecta YA, los emotes cargan en paralelo */
 conectarChatTwitch();
 cargarEmotes();
