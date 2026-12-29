@@ -213,3 +213,28 @@ function conectarTwitchChat(canal) {
 // Cambia 'TU_CANAL' por el nombre real de tu canal de Twitch
 const params = new URLSearchParams(window.location.search);
 conectarTwitchChat(params.get('channel') || 'ElviraVon_VT');
+
+const params = new URLSearchParams(window.location.search);
+const modoTest = params.get('test') === '1';
+const panel = document.getElementById('panel-pruebas');
+
+if (modoTest && panel) {
+  panel.style.display = 'flex';
+  const casos = {
+    broadcaster: { user: 'ElviraVoz_VT', text: 'Probando streamer', badges: [{ type: 'broadcaster', version: '1' }] },
+    moderator:   { user: 'Kuro_Mod', text: 'Probando moderador', badges: [{ type: 'moderator', version: '1' }] },
+    vip:         { user: 'Luna_VIP', text: 'Hola desde VIP', badges: [{ type: 'vip', version: '1' }] },
+    subscriber:  { user: 'NoctisSub', text: 'Suscriptor activo', badges: [{ type: 'subscriber', version: '0' }] },
+    follower:    { user: 'Momo', text: 'Sin badge oficial -> ♡', badges: [] }
+  };
+
+  panel.addEventListener('click', (e) => {
+    const rol = e.target?.dataset?.rol;
+    if (!rol || !casos[rol]) return;
+    const c = casos[rol];
+    agregarMensaje(c.user, c.text, c.badges);
+  });
+} else {
+  conectarTwitchChat(params.get('channel') || 'ElviraVon_VT');
+}
+
