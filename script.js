@@ -1,5 +1,4 @@
-const MAX_MENSAJES = 6;          // 6 mensajes visibles a la vez
-const TIEMPO_VIDA_MS = 30000;    // 30 segundos por mensaje
+const TIEMPO_VIDA_MS = 30000; // 30 segundos por mensaje (opcional)
 const CANAL_TWITCH = "elviravon_vt";
 
 const container = document.getElementById('chat-container');
@@ -29,7 +28,7 @@ function escapeHTML(str = '') {
     .replaceAll("'", '&#39;');
 }
 
-/* ---------------- ELIMINAR SIN DESVANECER ---------------- */
+/* ---------------- ELIMINAR SOLO POR TIEMPO ---------------- */
 
 function eliminarMensaje(msgElement) {
   if (!msgElement || !msgElement.isConnected) return;
@@ -40,7 +39,6 @@ function eliminarMensaje(msgElement) {
     delete msgElement.dataset.timerId;
   }
 
-  // Sin animación de salida: se elimina directo y el resto se desplaza
   msgElement.remove();
 }
 
@@ -87,19 +85,13 @@ function agregarMensaje(nombre, texto) {
   const nuevoMsg = container.firstElementChild;
   requestAnimationFrame(() => actualizarRosasPorAncho(nuevoMsg));
 
-  // Temporizador de 30 s por mensaje
+  // Temporizador de 30 s por mensaje (si quieres que NUNCA se borre, comenta estas 5 líneas)
   const timerId = setTimeout(() => {
     eliminarMensaje(nuevoMsg);
   }, TIEMPO_VIDA_MS);
-
   nuevoMsg.dataset.timerId = String(timerId);
 
-  // Si supera el máximo, se elimina el más viejo (derecha) sin desvanecer
-  while (container.children.length > MAX_MENSAJES) {
-    const viejo = container.lastElementChild;
-    if (!viejo) break;
-    eliminarMensaje(viejo);
-  }
+  // SIN límite de cantidad: los viejos se van hacia la derecha y se recortan por overflow
 }
 
 /* ---------------- CONEXIÓN AL CHAT DE TWITCH (IRC WebSocket) ---------------- */
