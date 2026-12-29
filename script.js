@@ -1,229 +1,293 @@
-* {
-  box-sizing: border-box;
+const CANAL_DEFAULT = 'ElviraVon_VT';
+const MAX_MENSAJES = 4;
+
+const ASSETS = {
+  murcielago: './img/murcielago.png',
+  rosaDer2: './img/rosa-der-2.png',
+  rosaDer3: './img/rosa-der-3.png',
+  rosaDerNombre: './img/rosa-der-nombre.png',
+  rosaIzq: './img/rosa-izq.png'
+};
+
+const BADGE_CONFIG = {
+  broadcaster: { label: 'LIVE', symbol: 'cam', className: 'badge-broadcaster', title: 'Streamer' },
+  moderator:   { label: 'MOD',  symbol: '⚔',   className: 'badge-mod',         title: 'Moderador' },
+  vip:         { label: 'VIP',  symbol: '◆',   className: 'badge-vip',         title: 'VIP' },
+  subscriber:  { label: 'SUB',  symbol: '✦',   className: 'badge-sub',         title: 'Suscriptor' },
+  follower:    { label: 'FLW',  symbol: '♡',   className: 'badge-flw',         title: 'Follower' }
+};
+
+const BADGE_PRIORIDAD = ['broadcaster', 'moderator', 'vip', 'subscriber', 'follower'];
+
+const container = document.getElementById('chat-container');
+const STORAGE_KEY = 'elviravon_twitch_badges_v3';
+const badgeCache = new Map();
+let badgesFetchPromise = null;
+let canalActivo = CANAL_DEFAULT.toLowerCase();
+
+try {
+  const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || '{}');
+  Object.entries(saved).forEach(([k, v]) => badgeCache.set(k, v));
+} catch (_) {}
+
+function persistirCacheBadges() {
+  try {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(Object.fromEntries(badgeCache)));
+  } catch (_) {}
 }
 
-html,
-body {
-  margin: 0;
-  padding: 0;
-  width: 100%;
-  height: 100%;
-  background: transparent !important;
-  overflow: hidden;
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-}
-
-/* Nuevo mensaje a la izquierda; los anteriores avanzan hacia la derecha */
-#chat-container {
-  position: relative;
-  display: flex;
-  flex-direction: row;
-  justify-content: flex-start;
-  align-items: flex-start;
-  gap: 28px;
-  width: 100%;
-  padding: 36px 56px 24px 36px;
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(
-    to right,
-    #000 0%,
-    #000 82%,
-    rgba(0, 0, 0, 0.35) 93%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to right,
-    #000 0%,
-    #000 82%,
-    rgba(0, 0, 0, 0.35) 93%,
-    transparent 100%
-  );
-}
-
-.chat-message {
-  position: relative;
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  max-width: 440px;
-  overflow: visible;
-  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease, filter 0.38s ease;
-  animation: msgEntradaIzquierda 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.username-box {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 22px 6px 28px;
-  margin-left: 10px;
-  border-radius: 14px 14px 4px 4px;
-  background: linear-gradient(90deg, #1b0711 0%, #3a0b22 60%, #16060e 100%);
-  border: 1.5px solid #ff4da6;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
-  z-index: 2;
-  white-space: nowrap;
-}
-
-.username-text {
-  color: #fff3f9;
-  font-weight: 800;
-  font-size: 15px;
-  letter-spacing: 0.3px;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
-}
-
-.badges-wrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-}
-
-.twitch-badge {
-  height: 18px;
-  width: auto;
-  object-fit: contain;
-  vertical-align: middle;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.85));
-}
-
-.twitch-badge-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 0.4px;
-  line-height: 1.25;
-  border: 1px solid rgba(255, 255, 255, 0.78);
-  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.7);
-}
-
-.twitch-badge-svg {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.85));
-}
-
-.badge-broadcaster {
-  background: linear-gradient(90deg, #5e0b2c 0%, #e91916 100%);
-  color: #fff5f5;
-}
-
-.badge-mod {
-  background: linear-gradient(90deg, #0d4a2b 0%, #198754 100%);
-  color: #e9fff4;
-}
-
-.badge-vip {
-  background: linear-gradient(90deg, #5b1147 0%, #c21d82 100%);
-  color: #ffe8f6;
-}
-
-.badge-sub {
-  background: linear-gradient(90deg, #6e3b08 0%, #d48217 100%);
-  color: #fff7dc;
-}
-
-.badge-flw {
-  background: linear-gradient(90deg, #3c0915 0%, #8c1630 100%);
-  color: #ffd8e0;
-}
-
-.message-box {
-  position: relative;
-  margin-top: -4px;
-  padding: 16px 34px 16px 30px;
-  min-width: 200px;
-  max-width: 420px;
-  border-radius: 6px 18px 18px 18px;
-  background-color: rgba(14, 7, 13, 0.92);
-  background-image:
-    linear-gradient(135deg, rgba(25, 8, 19, 0.86) 0%, rgba(12, 6, 12, 0.94) 100%),
-    url("./img/telarana-bg.png");
-  background-size: cover, 220px auto;
-  background-position: center, right top;
-  background-repeat: no-repeat, repeat;
-  border: 1.5px solid rgba(255, 77, 166, 0.65);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.75);
-  overflow: visible;
-}
-
-.message-text {
-  position: relative;
-  z-index: 2;
-  color: #f7eef4;
-  font-size: 16px;
-  line-height: 1.35;
-  word-break: break-word;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
-}
-
-#chat-container img {
-  max-width: none !important;
-  max-height: none !important;
-  object-fit: contain !important;
-  pointer-events: none !important;
-}
-
-.deco-rosa-izq    { position: absolute; left: -14px; top: -10px; width: 34px !important; height: 34px !important; z-index: 3; }
-.deco-rosa-nombre { position: absolute; right: -12px; top: -8px; width: 28px !important; height: 28px !important; z-index: 3; }
-.deco-murcielago  { position: absolute; left: -14px; bottom: -14px; width: 38px !important; height: 38px !important; z-index: 3; }
-.deco-rosa-msg-1  { position: absolute; right: -12px; top: -10px; width: 34px !important; height: 34px !important; z-index: 3; }
-.deco-rosa-msg-2  { position: absolute; right: -10px; bottom: -14px; width: 32px !important; height: 32px !important; z-index: 3; }
-
-@keyframes msgEntradaIzquierda {
-  0% {
-    opacity: 0;
-    filter: blur(8px);
-    transform: translateX(-65px) scale(0.96);
-  }
-  100% {
-    opacity: 1;
-    filter: blur(0);
-    transform: translateX(0) scale(1);
+function indexarSetsBadges(grupos, prefijo) {
+  if (!Array.isArray(grupos)) return;
+  for (const grupo of grupos) {
+    const setId = String(grupo?.set_id || '').toLowerCase();
+    const versiones = Array.isArray(grupo?.versions) ? grupo.versions : [];
+    for (const ver of versiones) {
+      const id = String(ver?.id || '');
+      const url = ver?.image_url_2x || ver?.image_url_4x || ver?.image_url_1x || '';
+      if (setId && id && url) {
+        badgeCache.set(`${prefijo}:${setId}:${id}`, url);
+      }
+    }
   }
 }
 
-@keyframes msgSalidaDerechaBlur {
-  0% {
-    opacity: 1;
-    filter: blur(0);
-    transform: translateX(0) scale(1);
+async function precargarBadgesTwitch(channelLogin) {
+  const canal = String(channelLogin || CANAL_DEFAULT).toLowerCase();
+  if (badgesFetchPromise) return badgesFetchPromise;
+
+  badgesFetchPromise = (async () => {
+    try {
+      const res = await fetch(
+        `https://api.ivr.fi/v2/twitch/chat/badges?channel=${encodeURIComponent(canal)}`
+      );
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      if (Array.isArray(data)) {
+        indexarSetsBadges(data, canal);
+        indexarSetsBadges(data, 'global');
+      } else if (data && typeof data === 'object') {
+        indexarSetsBadges(data.global_badges, 'global');
+        indexarSetsBadges(data.channel_badges, canal);
+      }
+
+      persistirCacheBadges();
+    } catch (_) {
+      // Si falla la red, el render usa el respaldo por rol (camarita para broadcaster / ♡ para sin badge)
+    } finally {
+      badgesFetchPromise = null;
+    }
+  })();
+
+  return badgesFetchPromise;
+}
+
+async function enriquecerBadges(badges, channelLogin) {
+  const canal = String(channelLogin || canalActivo).toLowerCase();
+  const lista = Array.isArray(badges) ? badges : [];
+
+  const tieneFaltantes = lista.some((b) => {
+    const t = String(b?.type || '').toLowerCase();
+    if (!t || t === 'follower' || b?.url) return false;
+    const v = String(b?.version || '1');
+    return !badgeCache.has(`${canal}:${t}:${v}`) && !badgeCache.has(`global:${t}:${v}`);
+  });
+
+  if (tieneFaltantes) {
+    await precargarBadgesTwitch(canal);
   }
-  100% {
-    opacity: 0;
-    filter: blur(14px);
-    transform: translateX(95px) scale(0.92);
+
+  return lista.map((b) => {
+    if (b?.url) return b;
+    const tipo = String(b?.type || '').toLowerCase();
+    const version = String(b?.version || '1');
+    const url =
+      badgeCache.get(`${canal}:${tipo}:${version}`) ||
+      badgeCache.get(`global:${tipo}:${version}`) ||
+      '';
+    return url ? { ...b, url } : b;
+  });
+}
+
+function escapeHTML(str = '') {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function svgCamaraBroadcaster() {
+  return `
+    <svg class="twitch-badge-svg" viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="2.5" y="5.5" width="14.5" height="13" rx="2.5" fill="#ff4da6" stroke="#fff3f9" stroke-width="1.5"/>
+      <path d="M17 10l4.5-2.8v9.6L17 14z" fill="#ff4da6" stroke="#fff3f9" stroke-width="1.5" stroke-linejoin="round"/>
+    </svg>
+  `;
+}
+
+function normalizarBadges(badges = [], nombre = '') {
+  const lista = Array.isArray(badges) ? badges.slice() : [];
+  const esCanal =
+    lista.some((b) => String(b?.type || '').toLowerCase() === 'broadcaster') ||
+    String(nombre || '').trim().toLowerCase() === canalActivo;
+
+  if (esCanal && !lista.some((b) => String(b?.type || '').toLowerCase() === 'broadcaster')) {
+    lista.unshift({ type: 'broadcaster', version: '1' });
+  }
+
+  if (lista.length === 0) {
+    return [{ type: 'follower', fallbackHeart: true }];
+  }
+
+  lista.sort((a, b) => {
+    const ia = BADGE_PRIORIDAD.indexOf(String(a?.type || '').toLowerCase());
+    const ib = BADGE_PRIORIDAD.indexOf(String(b?.type || '').toLowerCase());
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+  });
+
+  return lista.slice(0, 2);
+}
+
+function renderBadges(badges = [], nombre = '') {
+  return normalizarBadges(badges, nombre)
+    .map((b) => {
+      const tipo = String(b?.type || 'follower').toLowerCase();
+      const cfg = BADGE_CONFIG[tipo] || BADGE_CONFIG.follower;
+
+      if (b?.url) {
+        return `<img src="${escapeHTML(b.url)}" class="twitch-badge" alt="${escapeHTML(cfg.title)}" title="${escapeHTML(cfg.title)}">`;
+      }
+      if (tipo === 'broadcaster') {
+        return `<span title="Streamer">${svgCamaraBroadcaster()}</span>`;
+      }
+      if (b?.fallbackHeart) {
+        return `<span class="twitch-badge-pill badge-flw" title="Follower">♡</span>`;
+      }
+      return `
+        <span class="twitch-badge-pill ${cfg.className}" title="${escapeHTML(cfg.title)}">
+          <span class="badge-icon">${escapeHTML(cfg.symbol)}</span>
+          <span class="badge-text">${escapeHTML(cfg.label)}</span>
+        </span>
+      `;
+    })
+    .join('');
+}
+
+function expulsarAntiguosConBlur() {
+  if (!container) return;
+
+  const activos = () =>
+    Array.from(container.children).filter((el) => !el.classList.contains('desapareciendo'));
+
+  while (activos().length > MAX_MENSAJES || container.scrollWidth > container.clientWidth + 4) {
+    const lista = activos();
+    if (lista.length <= 1) break;
+
+    // En row con prepend, el último hijo es el más viejo (el que está más a la derecha)
+    const masViejo = lista[lista.length - 1];
+    masViejo.style.width = `${masViejo.offsetWidth}px`;
+    masViejo.style.flexShrink = '0';
+    masViejo.classList.add('desapareciendo');
+
+    setTimeout(() => masViejo.remove(), 560);
   }
 }
 
-.chat-message.desapareciendo {
-  animation: msgSalidaDerechaBlur 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  pointer-events: none;
+async function agregarMensaje(nombre, texto, badges = []) {
+  if (!container) return;
+
+  const badgesEnriquecidos = await enriquecerBadges(badges, canalActivo);
+
+  const msg = document.createElement('div');
+  msg.className = 'chat-message';
+  msg.innerHTML = `
+    <div class="username-box">
+      <img src="${ASSETS.rosaIzq}" class="deco-rosa-izq" alt="">
+      <div class="badges-wrap">${renderBadges(badgesEnriquecidos, nombre)}</div>
+      <span class="username-text">${escapeHTML(nombre)}</span>
+      <img src="${ASSETS.rosaDerNombre}" class="deco-rosa-nombre" alt="">
+    </div>
+    <div class="message-box">
+      <img src="${ASSETS.murcielago}" class="deco-murcielago" alt="">
+      <span class="message-text">${escapeHTML(texto)}</span>
+      <img src="${ASSETS.rosaDer2}" class="deco-rosa-msg-1" alt="">
+      <img src="${ASSETS.rosaDer3}" class="deco-rosa-msg-2" alt="">
+    </div>
+  `;
+
+  container.prepend(msg);
+  expulsarAntiguosConBlur();
 }
 
-#panel-pruebas {
-  display: none;
-  position: fixed;
-  left: 12px;
-  bottom: 12px;
-  z-index: 9999;
-  gap: 6px;
+function conectarTwitchChat(canal) {
+  canalActivo = String(canal || CANAL_DEFAULT).trim().toLowerCase().replace(/^#/, '');
+  precargarBadgesTwitch(canalActivo);
+
+  const socket = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+
+  socket.addEventListener('open', () => {
+    socket.send('CAP REQ :twitch.tv/tags twitch.tv/commands');
+    socket.send('PASS SCHMOOPIIE');
+    socket.send('NICK justinfan77742');
+    socket.send(`JOIN #${canalActivo}`);
+  });
+
+  socket.addEventListener('message', (event) => {
+    const raw = String(event.data || '');
+
+    if (raw.startsWith('PING')) {
+      socket.send('PONG :tmi.twitch.tv');
+      return;
+    }
+
+    const match = raw.match(/^@([^\s]+)\s+:([^!]+)![^ ]+\s+PRIVMSG\s+#[^\s]+\s+:(.*)$/m);
+    if (!match) return;
+
+    const tagsRaw = match[1];
+    const fallbackNick = match[2];
+    const texto = match[3].replace(/\r$/, '');
+
+    const tags = {};
+    tagsRaw.split(';').forEach((par) => {
+      const idx = par.indexOf('=');
+      if (idx > -1) tags[par.slice(0, idx)] = par.slice(idx + 1);
+    });
+
+    const nombre = tags['display-name'] || fallbackNick;
+    const badges = (tags['badges'] || '')
+      .split(',')
+      .filter(Boolean)
+      .map((item) => {
+        const [type, version = '1'] = item.split('/');
+        return { type: type.toLowerCase(), version };
+      });
+
+    agregarMensaje(nombre, texto, badges);
+  });
 }
 
-#panel-pruebas button {
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: 1px solid #ff4da6;
-  background: #1d0914;
-  color: #fff;
-  font-size: 12px;
-  cursor: pointer;
+const params = new URLSearchParams(window.location.search);
+const modoTest = params.get('test') === '1';
+const panel = document.getElementById('panel-pruebas');
+
+if (modoTest && panel) {
+  panel.style.display = 'flex';
+  const casos = {
+    broadcaster: { user: 'ElviraVon_VT', text: 'Probando streamer', badges: [{ type: 'broadcaster', version: '1' }] },
+    moderator:   { user: 'Kuro_Mod',     text: 'Probando moderador', badges: [{ type: 'moderator', version: '1' }] },
+    vip:         { user: 'Luna_VIP',     text: 'Hola desde VIP',     badges: [{ type: 'vip', version: '1' }] },
+    subscriber:  { user: 'NoctisSub',  text: 'Suscriptor activo',  badges: [{ type: 'subscriber', version: '0' }] },
+    follower:    { user: 'Momo',         text: 'Sin badge -> ♡',     badges: [] }
+  };
+
+  panel.addEventListener('click', (e) => {
+    const rol = e.target?.dataset?.rol;
+    if (!rol || !casos[rol]) return;
+    const c = casos[rol];
+    agregarMensaje(c.user, c.text, c.badges);
+  });
+} else {
+  conectarTwitchChat(params.get('channel') || CANAL_DEFAULT);
 }
