@@ -10,7 +10,7 @@ html, body {
 
 body {
   padding: 24px;
-  background: transparent; /* antes: #121212 */
+  background: transparent; /* Transparente para OBS */
   font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
   color: #ffffff;
   overflow: hidden;
@@ -22,14 +22,14 @@ body {
   justify-content: flex-start !important;
   align-items: flex-start !important;
   text-align: left !important;
-  gap: 24px;
+  gap: 20px;
   width: 100%;
   padding: 42px 36px 28px 24px;
   margin-left: 0 !important;
   margin-right: auto !important;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 88%, transparent 100%);
-  mask-image: linear-gradient(to right, #000 0%, #000 88%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 90%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 90%, transparent 100%);
 }
 
 #chat-container > .chat-message:first-child {
@@ -38,7 +38,7 @@ body {
 
 #chat-container > .chat-message {
   margin-left: 0 !important;
-  margin-right: 24px !important;
+  margin-right: 18px !important;
 }
 
 .chat-message {
@@ -47,7 +47,7 @@ body {
   flex-direction: column;
   align-items: flex-start;
   width: fit-content;
-  max-width: 420px;
+  max-width: 360px;
   flex-shrink: 0;
   overflow: visible;
   overflow-y: visible;
@@ -69,8 +69,8 @@ body {
   margin-inline: 16px;
   margin-bottom: -14px;
   max-width: calc(100% - 32px);
-  font-weight: 700;
-  font-size: 15px;
+  font-weight: 800;
+  font-size: 16px;
   white-space: nowrap;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
   transition: box-shadow 0.4s ease;
@@ -155,17 +155,18 @@ body {
   display: block;
 }
 
-/* Caja del mensaje */
+/* Caja del mensaje más delgada */
 .message-box {
   position: relative;
   isolation: isolate;
   z-index: 2;
   width: 100%;
-  min-width: 150px;
-  padding: 22px 18px 20px 18px;
+  min-width: 140px;
+  padding: 14px 16px 12px 16px;
   color: #ffffff;
-  font-size: 14px;
-  line-height: 1.35;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
   word-wrap: break-word;
   overflow-wrap: break-word;
   overflow: hidden;
@@ -206,7 +207,6 @@ body {
 }
 
 /* ===== ANIMACIÓN DE APARICIÓN DEL MENSAJE NUEVO ===== */
-/* Entra desde la izquierda con pop, escala y un leve giro, más brillo rojo */
 @keyframes msgEntrarIzquierda {
   0% {
     opacity: 0;
@@ -242,34 +242,10 @@ body {
   }
 }
 
-/* Salida suave hacia la derecha con blur */
-@keyframes msgSalidaDerechaBlur {
-  0% {
-    opacity: 1;
-    filter: blur(0px);
-    transform: translateX(0) scale(1);
-    max-width: 460px;
-  }
-  100% {
-    opacity: 0;
-    filter: blur(8px);
-    transform: translateX(75px) scale(0.95);
-    max-width: 0;
-    margin-right: -24px;
-  }
-}
-
-#chat-container .chat-message.desapareciendo {
-  animation: msgSalidaDerechaBlur 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
-  pointer-events: none;
-  overflow: hidden;
-  min-width: 0;
-}
-
+/* Ya no se usa desvanecimiento al salir: solo se recorta/desplaza */
 @media (prefers-reduced-motion: reduce) {
   #chat-container .deco-bat,
-  #chat-container .chat-message,
-  #chat-container .chat-message.desapareciendo {
+  #chat-container .chat-message {
     animation: none !important;
   }
 }
