@@ -212,4 +212,4 @@ function conectarTwitchChat(canal) {
 
 // Cambia 'TU_CANAL' por el nombre real de tu canal de Twitch
 const params = new URLSearchParams(window.location.search);
-conectarTwitchChat(params.get('channel') || 'TU_CANAL');
+conectarTwitchChat(params.get('channel') || 'ElviraVon_VT');
