@@ -1,5 +1,5 @@
-const MAX_MENSAJES = 4;
-const TIEMPO_VIDA_MS = 30000; // 30 segundos por mensaje
+const MAX_MENSAJES = 6;          // 6 mensajes visibles a la vez
+const TIEMPO_VIDA_MS = 30000;    // 30 segundos por mensaje
 const CANAL_TWITCH = "elviravon_vt";
 
 const container = document.getElementById('chat-container');
@@ -11,9 +11,9 @@ function actualizarRosasPorAncho(msgElement) {
   const ancho = box.offsetWidth;
   msgElement.classList.remove('nivel-1', 'nivel-2', 'nivel-3');
 
-  if (ancho < 210) {
+  if (ancho < 200) {
     msgElement.classList.add('nivel-1');
-  } else if (ancho < 310) {
+  } else if (ancho < 290) {
     msgElement.classList.add('nivel-2');
   } else {
     msgElement.classList.add('nivel-3');
@@ -29,11 +29,10 @@ function escapeHTML(str = '') {
     .replaceAll("'", '&#39;');
 }
 
-/* ---------------- DESVANECER Y ELIMINAR ---------------- */
+/* ---------------- ELIMINAR SIN DESVANECER ---------------- */
 
-function desvanecerYEliminar(msgElement) {
+function eliminarMensaje(msgElement) {
   if (!msgElement || !msgElement.isConnected) return;
-  if (msgElement.classList.contains('desapareciendo')) return;
 
   const timerId = msgElement.dataset.timerId;
   if (timerId) {
@@ -41,14 +40,8 @@ function desvanecerYEliminar(msgElement) {
     delete msgElement.dataset.timerId;
   }
 
-  msgElement.classList.add('desapareciendo');
-
-  const eliminar = () => {
-    if (msgElement.isConnected) msgElement.remove();
-  };
-
-  msgElement.addEventListener('animationend', eliminar, { once: true });
-  setTimeout(eliminar, 500);
+  // Sin animación de salida: se elimina directo y el resto se desplaza
+  msgElement.remove();
 }
 
 /* ---------------- AGREGAR MENSAJE ---------------- */
@@ -59,7 +52,6 @@ function agregarMensaje(nombre, texto) {
   const safeNombre = escapeHTML(nombre);
   const safeTexto = escapeHTML(texto);
 
-  // Sin badges: siempre el corazón
   const msgHTML = `
     <div class="chat-message">
       <div class="username-box">
@@ -97,19 +89,16 @@ function agregarMensaje(nombre, texto) {
 
   // Temporizador de 30 s por mensaje
   const timerId = setTimeout(() => {
-    desvanecerYEliminar(nuevoMsg);
+    eliminarMensaje(nuevoMsg);
   }, TIEMPO_VIDA_MS);
 
   nuevoMsg.dataset.timerId = String(timerId);
 
-  // Si supera el máximo, sale el más viejo (el de la derecha)
-  const activos = Array.from(container.children).filter(
-    (el) => !el.classList.contains('desapareciendo')
-  );
-
-  while (activos.length > MAX_MENSAJES) {
-    const viejo = activos.pop();
-    if (viejo) desvanecerYEliminar(viejo);
+  // Si supera el máximo, se elimina el más viejo (derecha) sin desvanecer
+  while (container.children.length > MAX_MENSAJES) {
+    const viejo = container.lastElementChild;
+    if (!viejo) break;
+    eliminarMensaje(viejo);
   }
 }
 
@@ -141,7 +130,6 @@ function conectarChatTwitch() {
 
       const [, tagString, nick, texto] = match;
 
-      // Obtener display-name si viene en tags, sin usar badges
       let displayName = nick;
       if (tagString) {
         const tagPairs = tagString.split(';');
