@@ -1,6 +1,6 @@
 const TIEMPO_VIDA_MS = 30000; // 30 segundos por mensaje
 const CANAL_TWITCH = "elviravon_vt";
-const CANAL_ID = "TU_ID_AQUI"; // ← Pon aquí tu ID numérico de Twitch
+const CANAL_ID = "929813068"; // Tu ID real de Twitch
 
 const container = document.getElementById('chat-container');
 
@@ -21,22 +21,33 @@ const EMOTES = new Map(); // nombre del emote -> URL de la imagen
   document.head.appendChild(style);
 })();
 
+/* ---------------- FETCH CON TIMEOUT ---------------- */
+function fetchConTimeout(url, ms = 4000) {
+  return new Promise((resolve, reject) => {
+    const controller = new AbortController();
+    const id = setTimeout(() => controller.abort(), ms);
+    fetch(url, { signal: controller.signal })
+      .then(res => { clearTimeout(id); resolve(res); })
+      .catch(err => { clearTimeout(id); reject(err); });
+  });
+}
+
 /* ---------------- CARGAR EMOTES DE TERCEROS ---------------- */
 async function cargarEmotes() {
   // 1. BTTV del canal
   try {
-    const r = await fetch(`https://api.betterttv.net/3/cached/users/twitch/${929813068}`);
+    const r = await fetchConTimeout(`https://api.betterttv.net/3/cached/users/twitch/${CANAL_ID}`);
     if (r.ok) {
       const d = await r.json();
       [...(d.channelEmotes || []), ...(d.sharedEmotes || [])].forEach(e => {
         EMOTES.set(e.code, `https://cdn.betterttv.net/emote/${e.id}/2x`);
       });
     }
-  } catch (_) {}
+  } catch (e) { console.warn('BTTV falló:', e.message); }
 
   // 2. 7TV del canal
   try {
-    const r = await fetch(`https://7tv.io/v3/users/twitch/${929813068}`);
+    const r = await fetchConTimeout(`https://7tv.io/v3/users/twitch/${CANAL_ID}`);
     if (r.ok) {
       const d = await r.json();
       (d?.emote_set?.emotes || []).forEach(e => {
@@ -44,11 +55,11 @@ async function cargarEmotes() {
         if (host && e.name) EMOTES.set(e.name, `https:${host}/2x.webp`);
       });
     }
-  } catch (_) {}
+  } catch (e) { console.warn('7TV falló:', e.message); }
 
   // 3. FFZ del canal
   try {
-    const r = await fetch(`https://api.frankerfacez.com/v1/room/${929813068}`);
+    const r = await fetchConTimeout(`https://api.frankerfacez.com/v1/room/${CANAL_TWITCH}`);
     if (r.ok) {
       const d = await r.json();
       Object.values(d?.sets || {}).forEach(set => {
@@ -58,7 +69,7 @@ async function cargarEmotes() {
         });
       });
     }
-  } catch (_) {}
+  } catch (e) { console.warn('FFZ falló:', e.message); }
 
   console.log('Emotes de terceros cargados:', EMOTES.size);
 }
@@ -101,10 +112,8 @@ function parseTwitchEmotes(emotesTag) {
 
 /* ---------------- REEMPLAZAR EMOTES EN EL TEXTO ---------------- */
 function reemplazarEmotes(textoEscapado, twitchEmotes = []) {
-  // Paso 1: trabajar por caracteres (Twitch cuenta por code points)
   const chars = Array.from(textoEscapado);
 
-  // Paso 2: marcar posiciones de emotes nativos de Twitch
   const emoteMap = new Map(); // inicio -> { fin, id }
   twitchEmotes.forEach(({ id, ranges }) => {
     ranges.forEach(([start, end]) => {
@@ -127,7 +136,7 @@ function reemplazarEmotes(textoEscapado, twitchEmotes = []) {
     }
   }
 
-  // Paso 3: buscar emotes de terceros por palabra
+  // Buscar emotes de terceros por palabra
   return html.split(/(<[^>]+>|\s+)/).map(part => {
     if (part.startsWith('<') || /^\s+$/.test(part) || !part) return part;
     const url = EMOTES.get(part);
@@ -196,7 +205,8 @@ function conectarChatTwitch() {
     ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');
     ws.send('PASS SCHMOOPIIE');
     ws.send('NICK justinfan12345');
-    ws.send(`JOIN #${elviravon_vt}`);
+    ws.send(`JOIN #${CANAL_TWITCH}`);
+    console.log('Conectado al chat de', CANAL_TWITCH);
   };
 
   ws.onmessage = (event) => {
@@ -229,8 +239,12 @@ function conectarChatTwitch() {
   };
 
   ws.onerror = (err) => console.warn('Error de WebSocket:', err);
-  ws.onclose = () => setTimeout(conectarChatTwitch, 3000);
+  ws.onclose = () => {
+    console.warn('WebSocket cerrado, reconectando en 3s...');
+    setTimeout(conectarChatTwitch, 3000);
+  };
 }
 
-/* Arrancar: primero emotes, luego chat */
-cargarEmotes().finally(() => conectarChatTwitch());
+/* Arrancar: el chat se conecta YA, los emotes cargan en paralelo */
+conectarChatTwitch();
+cargarEmotes();
