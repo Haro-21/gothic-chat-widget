@@ -160,3 +160,56 @@ function renderBadges(badges = [], isFollower = false) {
     })
     .join('');
 }
+function conectarTwitchChat(canal) {
+  const channel = String(canal || '').trim().toLowerCase().replace(/^#/, '');
+  if (!channel) return;
+
+  const socket = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+
+  socket.addEventListener('open', () => {
+    socket.send('CAP REQ :twitch.tv/tags twitch.tv/commands');
+    socket.send('PASS SCHMOOPIIE');
+    socket.send('NICK justinfan12345');
+    socket.send(`JOIN #${channel}`);
+  });
+
+  socket.addEventListener('message', (event) => {
+    const raw = String(event.data || '');
+
+    // Responder PING para no desconectarse
+    if (raw.startsWith('PING')) {
+      socket.send('PONG :tmi.twitch.tv');
+      return;
+    }
+
+    const match = raw.match(/^@([^\s]+)\s+:([^!]+)![^ ]+\s+PRIVMSG\s+#[^\s]+\s+:(.*)$/m);
+    if (!match) return;
+
+    const tagsRaw = match[1];
+    const fallbackNick = match[2];
+    const texto = match[3].replace(/\r$/, '');
+
+    const tags = {};
+    tagsRaw.split(';').forEach((par) => {
+      const idx = par.indexOf('=');
+      if (idx > -1) {
+        tags[par.slice(0, idx)] = par.slice(idx + 1);
+      }
+    });
+
+    const nombre = tags['display-name'] || fallbackNick;
+    const badges = (tags['badges'] || '')
+      .split(',')
+      .filter(Boolean)
+      .map((item) => {
+        const [type, version] = item.split('/');
+        return { type, version };
+      });
+
+    agregarMensaje(nombre, texto, badges);
+  });
+}
+
+// Cambia 'TU_CANAL' por el nombre real de tu canal de Twitch
+const params = new URLSearchParams(window.location.search);
+conectarTwitchChat(params.get('channel') || 'TU_CANAL');
