@@ -29,66 +29,12 @@ function escapeHTML(str = '') {
     .replaceAll("'", '&#39;');
 }
 
-/* ---------------- BADGES TWITCH ---------------- */
-
-const BADGE_CONFIG = {
-  broadcaster: { label: 'MOD', symbol: '★', className: 'badge-mod', title: 'Streamer' },
-  moderator:   { label: 'MOD', symbol: '⚔', className: 'badge-mod', title: 'Moderador' },
-  vip:         { label: 'VIP', symbol: '◆', className: 'badge-vip', title: 'VIP' },
-  subscriber:  { label: 'SUB', symbol: '✦', className: 'badge-sub', title: 'Suscriptor' },
-  follower:    { label: 'FLW', symbol: '♡', className: 'badge-flw', title: 'Follower' }
-};
-
-const BADGE_PRIORIDAD = ['broadcaster', 'moderator', 'vip', 'subscriber', 'follower'];
-
-function normalizarBadges(badges = []) {
-  const lista = Array.isArray(badges) ? badges.slice() : [];
-  if (lista.length === 0) return [{ type: 'follower', fallbackHeart: true }];
-
-  lista.sort((a, b) => {
-    const ia = BADGE_PRIORIDAD.indexOf(String(a?.type || '').toLowerCase());
-    const ib = BADGE_PRIORIDAD.indexOf(String(b?.type || '').toLowerCase());
-    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-  });
-
-  return lista.slice(0, 2);
-}
-
-function renderBadges(badges = []) {
-  const items = normalizarBadges(badges);
-
-  return items
-    .map((b) => {
-      const rawType = String(b?.type || 'follower').toLowerCase();
-      const cfg = BADGE_CONFIG[rawType] || BADGE_CONFIG.follower;
-      const safeTitle = escapeHTML(cfg.title);
-
-      if (b?.url) {
-        const safeUrl = escapeHTML(b.url);
-        return `<img src="${safeUrl}" class="twitch-badge badge-${escapeHTML(rawType)}" alt="${safeTitle}" title="${safeTitle}">`;
-      }
-
-      if (b?.fallbackHeart) {
-        return `<span class="twitch-badge-pill badge-flw" title="Sin badge (corazón)">♡</span>`;
-      }
-
-      return `
-        <span class="twitch-badge-pill ${cfg.className}" title="${safeTitle}">
-          <span class="badge-icon">${escapeHTML(cfg.symbol)}</span>
-          <span class="badge-text">${escapeHTML(cfg.label)}</span>
-        </span>
-      `;
-    })
-    .join('');
-}
-
 /* ---------------- DESVANECER Y ELIMINAR ---------------- */
 
 function desvanecerYEliminar(msgElement) {
   if (!msgElement || !msgElement.isConnected) return;
   if (msgElement.classList.contains('desapareciendo')) return;
 
-  // Cancelar su temporizador si lo tiene
   const timerId = msgElement.dataset.timerId;
   if (timerId) {
     clearTimeout(Number(timerId));
@@ -102,23 +48,22 @@ function desvanecerYEliminar(msgElement) {
   };
 
   msgElement.addEventListener('animationend', eliminar, { once: true });
-  setTimeout(eliminar, 500); // respaldo
+  setTimeout(eliminar, 500);
 }
 
 /* ---------------- AGREGAR MENSAJE ---------------- */
 
-function agregarMensaje(nombre, texto, badges = []) {
+function agregarMensaje(nombre, texto) {
   if (!container) return;
 
   const safeNombre = escapeHTML(nombre);
   const safeTexto = escapeHTML(texto);
-  const badgesHTML = renderBadges(badges);
 
+  // Sin badges: siempre el corazón
   const msgHTML = `
     <div class="chat-message">
       <div class="username-box">
         <img src="img/rosa-izq.png" class="deco-rosa-izq" alt="">
-        <span class="badges-wrap">${badgesHTML}</span>
         <span class="heart-icon">♡</span>
         <span class="username-text">${safeNombre}</span>
         <img src="img/rosa-der-nombre.png" class="deco-rosa-der" alt="">
@@ -150,7 +95,7 @@ function agregarMensaje(nombre, texto, badges = []) {
   const nuevoMsg = container.firstElementChild;
   requestAnimationFrame(() => actualizarRosasPorAncho(nuevoMsg));
 
-  // Temporizador de 30 s para este mensaje
+  // Temporizador de 30 s por mensaje
   const timerId = setTimeout(() => {
     desvanecerYEliminar(nuevoMsg);
   }, TIEMPO_VIDA_MS);
@@ -163,35 +108,12 @@ function agregarMensaje(nombre, texto, badges = []) {
   );
 
   while (activos.length > MAX_MENSAJES) {
-    const viejo = activos.pop(); // el último = más viejo = derecha
+    const viejo = activos.pop();
     if (viejo) desvanecerYEliminar(viejo);
   }
 }
 
 /* ---------------- CONEXIÓN AL CHAT DE TWITCH (IRC WebSocket) ---------------- */
-
-function parseTags(tagString = '') {
-  const tags = {};
-  tagString.split(';').forEach((pair) => {
-    const [k, v] = pair.split('=');
-    if (!k) return;
-    tags[k] = v ?? '';
-  });
-  return tags;
-}
-
-function obtenerBadgesDesdeTwitch(tags) {
-  const raw = tags['badges'] || '';
-  if (!raw) return [];
-
-  return raw
-    .split(',')
-    .map((entry) => {
-      const [type] = entry.split('/');
-      return { type };
-    })
-    .filter((b) => b.type);
-}
 
 function conectarChatTwitch() {
   const ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
@@ -218,12 +140,21 @@ function conectarChatTwitch() {
       if (!match) return;
 
       const [, tagString, nick, texto] = match;
-      const tags = parseTags(tagString || '');
 
-      const displayName = tags['display-name'] || nick;
-      const badges = obtenerBadgesDesdeTwitch(tags);
+      // Obtener display-name si viene en tags, sin usar badges
+      let displayName = nick;
+      if (tagString) {
+        const tagPairs = tagString.split(';');
+        for (const pair of tagPairs) {
+          const [k, v] = pair.split('=');
+          if (k === 'display-name' && v) {
+            displayName = decodeURIComponent(v);
+            break;
+          }
+        }
+      }
 
-      agregarMensaje(displayName, texto, badges);
+      agregarMensaje(displayName, texto);
     });
   };
 
