@@ -1,12 +1,13 @@
 const CANAL_DEFAULT = 'ElviraVon_VT';
-const MAX_MENSAJES = 4;
+const MAX_MENSAJES = 5;
+const DURACION_MENSAJE_MS = 30000; // 30 segundos por mensaje
 
 const ASSETS = {
-  murcielago: './img/murcielago.png',
-  rosaDer2: './img/rosa-der-2.png',
-  rosaDer3: './img/rosa-der-3.png',
-  rosaDerNombre: './img/rosa-der-nombre.png',
-  rosaIzq: './img/rosa-izq.png'
+  murcielago: 'https://github.com/Haro-21/gothic-chat-widget/blob/97c09c5c60736a7b3850307bbab94ccb0ffb07ff/img/murcielago.png?raw=true',
+  rosaDer2: 'https://github.com/Haro-21/gothic-chat-widget/blob/97c09c5c60736a7b3850307bbab94ccb0ffb07ff/img/rosa-der-2.png?raw=true',
+  rosaDer3: 'https://github.com/Haro-21/gothic-chat-widget/blob/97c09c5c60736a7b3850307bbab94ccb0ffb07ff/img/rosa-der-3.png?raw=true',
+  rosaDerNombre: 'https://github.com/Haro-21/gothic-chat-widget/blob/97c09c5c60736a7b3850307bbab94ccb0ffb07ff/img/rosa-der-nombre.png?raw=true',
+  rosaIzq: 'https://github.com/Haro-21/gothic-chat-widget/blob/97c09c5c60736a7b3850307bbab94ccb0ffb07ff/img/rosa-izq.png?raw=true'
 };
 
 const BADGE_CONFIG = {
@@ -73,7 +74,6 @@ async function precargarBadgesTwitch(channelLogin) {
 
       persistirCacheBadges();
     } catch (_) {
-      // Si falla la red, el render usa el respaldo por rol (camarita para broadcaster / ♡ para sin badge)
     } finally {
       badgesFetchPromise = null;
     }
@@ -175,23 +175,28 @@ function renderBadges(badges = [], nombre = '') {
     .join('');
 }
 
+function expulsarElemento(el) {
+  if (!el || el.dataset.expulsando === '1') return;
+  el.dataset.expulsando = '1';
+  if (el._timerId) clearTimeout(el._timerId);
+
+  el.style.width = `${el.offsetWidth}px`;
+  el.style.flexShrink = '0';
+  el.classList.add('desapareciendo');
+
+  setTimeout(() => el.remove(), 560);
+}
+
 function expulsarAntiguosConBlur() {
   if (!container) return;
 
   const activos = () =>
-    Array.from(container.children).filter((el) => !el.classList.contains('desapareciendo'));
+    Array.from(container.children).filter((el) => el.dataset.expulsando !== '1');
 
   while (activos().length > MAX_MENSAJES || container.scrollWidth > container.clientWidth + 4) {
     const lista = activos();
     if (lista.length <= 1) break;
-
-    // En row con prepend, el último hijo es el más viejo (el que está más a la derecha)
-    const masViejo = lista[lista.length - 1];
-    masViejo.style.width = `${masViejo.offsetWidth}px`;
-    masViejo.style.flexShrink = '0';
-    masViejo.classList.add('desapareciendo');
-
-    setTimeout(() => masViejo.remove(), 560);
+    expulsarElemento(lista[lista.length - 1]);
   }
 }
 
@@ -216,6 +221,11 @@ async function agregarMensaje(nombre, texto, badges = []) {
       <img src="${ASSETS.rosaDer3}" class="deco-rosa-msg-2" alt="">
     </div>
   `;
+
+  // Temporizador individual de 30 segundos
+  msg._timerId = setTimeout(() => {
+    expulsarElemento(msg);
+  }, DURACION_MENSAJE_MS);
 
   container.prepend(msg);
   expulsarAntiguosConBlur();
