@@ -36,7 +36,7 @@ function fetchConTimeout(url, ms = 4000) {
 async function cargarEmotes() {
   // 1. BTTV del canal
   try {
-    const r = await fetchConTimeout(`https://api.betterttv.net/3/cached/users/twitch/${CANAL_ID}`);
+    const r = await fetchConTimeout(`https://api.betterttv.net/3/cached/users/twitch/${929813068}`);
     if (r.ok) {
       const d = await r.json();
       [...(d.channelEmotes || []), ...(d.sharedEmotes || [])].forEach(e => {
@@ -47,7 +47,7 @@ async function cargarEmotes() {
 
   // 2. 7TV del canal
   try {
-    const r = await fetchConTimeout(`https://7tv.io/v3/users/twitch/${CANAL_ID}`);
+    const r = await fetchConTimeout(`https://7tv.io/v3/users/twitch/${929813068}`);
     if (r.ok) {
       const d = await r.json();
       (d?.emote_set?.emotes || []).forEach(e => {
@@ -59,7 +59,7 @@ async function cargarEmotes() {
 
   // 3. FFZ del canal
   try {
-    const r = await fetchConTimeout(`https://api.frankerfacez.com/v1/room/${CANAL_TWITCH}`);
+    const r = await fetchConTimeout(`https://api.frankerfacez.com/v1/room/${elviravon_vt}`);
     if (r.ok) {
       const d = await r.json();
       Object.values(d?.sets || {}).forEach(set => {
@@ -205,8 +205,8 @@ function conectarChatTwitch() {
     ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');
     ws.send('PASS SCHMOOPIIE');
     ws.send('NICK justinfan12345');
-    ws.send(`JOIN #${CANAL_TWITCH}`);
-    console.log('Conectado al chat de', CANAL_TWITCH);
+    ws.send(`JOIN #${elviravon_vt}`);
+    console.log('Conectado al chat de', elviravon_vt);
   };
 
   ws.onmessage = (event) => {
