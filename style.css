@@ -205,20 +205,28 @@ body {
   animation: batAleteo 4.2s ease-in-out infinite !important;
 }
 
-/* Animación de entrada */
-@keyframes msgEntrarPrueba {
-  from {
+/* ===== ANIMACIÓN DE APARICIÓN DEL MENSAJE NUEVO ===== */
+/* Entra desde la izquierda con pop, escala y un leve giro, más brillo rojo */
+@keyframes msgEntrarIzquierda {
+  0% {
     opacity: 0;
-    transform: translateY(20px) scale(0.95);
+    transform: translateX(-38px) translateY(10px) scale(0.86) rotate(-1.5deg);
+    filter: brightness(1.5) drop-shadow(0 0 14px rgba(255, 35, 75, 0.9));
   }
-  to {
+  55% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateX(6px) translateY(-2px) scale(1.04) rotate(0.4deg);
+    filter: brightness(1.2) drop-shadow(0 0 8px rgba(255, 35, 75, 0.55));
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) translateY(0) scale(1) rotate(0deg);
+    filter: brightness(1) drop-shadow(0 0 0 rgba(255, 35, 75, 0));
   }
 }
 
 #chat-container .chat-message {
-  animation: msgEntrarPrueba 0.35s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  animation: msgEntrarIzquierda 0.55s cubic-bezier(0.22, 1, 0.36, 1) both !important;
 }
 
 /* Aleteo del murciélago */
@@ -264,57 +272,4 @@ body {
   #chat-container .chat-message.desapareciendo {
     animation: none !important;
   }
-}
-
-/* Badges de Twitch */
-.badges-wrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-}
-
-.twitch-badge {
-  height: 16px;
-  width: auto;
-  object-fit: contain;
-  vertical-align: middle;
-}
-
-.twitch-badge-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 0.4px;
-  line-height: 1.2;
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
-}
-
-.twitch-badge-pill .badge-icon {
-  font-size: 11px;
-}
-
-.badge-mod {
-  background: linear-gradient(90deg, #0d4a2b 0%, #198754 100%);
-  color: #e9fff4;
-}
-
-.badge-vip {
-  background: linear-gradient(90deg, #5b1147 0%, #b51f78 100%);
-  color: #ffe8f6;
-}
-
-.badge-sub {
-  background: linear-gradient(90deg, #6e3b08 0%, #c97a16 100%);
-  color: #fff6dc;
-}
-
-.badge-flw {
-  background: linear-gradient(90deg, #3a0912 0%, #7d1528 100%);
-  color: #ffd6de;
 }
