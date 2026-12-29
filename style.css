@@ -1,0 +1,447 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 24px;
+  background: #121212;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  color: #ffffff;
+}
+
+  #chat-container {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 24px;
+  width: 100%;
+  padding-top: 42px;
+  padding-bottom: 28px;
+  padding-inline: 24px;
+  overflow: hidden; /* Oculta lo que sale del borde en 720p / 1080p */
+}
+
+.chat-message {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: fit-content;
+  max-width: 420px;
+  flex-shrink: 0;
+  overflow: visible;
+  margin-inline: 14px;
+  overflow-y: visible;
+}
+
+/* Caja del usuario */
+.username-box {
+  position: relative;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(90deg, #7F0D0D 0%, #401515 100%);
+  border: 2px solid #ffffff;
+  border-radius: 20px;
+  padding: 4px 18px;
+  margin-inline: 16px;
+  margin-bottom: -14px;
+  max-width: calc(100% - 32px);
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+.deco-rosa-izq,
+.deco-rosa-der {
+  position: absolute;
+  width: 44px;
+  height: auto;
+  pointer-events: none;
+}
+
+.deco-rosa-izq {
+  top: -16px;
+  left: -18px;
+  z-index: 12;
+}
+
+.deco-rosa-der {
+  top: -22px;
+  right: -27px;
+  z-index: 15;
+}
+
+/* Rosas 2 y 3 en espejo (sin enredaderas ni rosa 1 central) */
+.rosas-mirror {
+  position: relative;
+  width: 100%;
+  height: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.rosa-centro,
+.r1,
+.t12,
+.t23 {
+  display: none !important;
+}
+
+.lado-der,
+.lado-izq {
+  position: absolute;
+  top: -26px;
+  display: flex;
+  align-items: center;
+  gap: 70px;
+}
+
+.lado-der {
+  right: 10px;
+}
+
+.lado-izq {
+  left: 10px;
+  transform: scaleX(-1);
+}
+
+.pieza {
+  height: 45px;
+  width: auto;
+  flex-shrink: 0;
+  display: none;
+}
+
+.chat-message.nivel-1 .r2,
+.chat-message.nivel-1 .r3 {
+  display: none;
+}
+
+.chat-message.nivel-2 .r2 {
+  display: block;
+}
+
+.chat-message.nivel-3 .r2,
+.chat-message.nivel-3 .r3 {
+  display: block;
+}
+
+/* Caja del mensaje */
+.message-box {
+  position: relative;
+  isolation: isolate;
+  z-index: 2;
+  width: 100%;
+  min-width: 150px;
+  padding: 22px 18px 20px 18px;
+  color: #ffffff;
+  font-size: 14px;
+  line-height: 1.35;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  overflow: hidden;
+
+  background-color: #2a0608;
+  background-image: linear-gradient(90deg, #7F0D0D 0%, #2a0608 65%, #1A1A1A 100%);
+  border: 2px solid #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
+}
+
+.message-box::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("img/telarana-bg.png") no-repeat left center / cover;
+  opacity: 0.35;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.message-text {
+  position: relative;
+  z-index: 1;
+}
+
+/* Murciélago centrado abajo */
+.deco-bat {
+  position: relative;
+  align-self: center;
+  margin-top: -10px;
+  height: 20px;
+  width: auto;
+  z-index: 8;
+  pointer-events: none;
+}
+
+/* Botón de prueba */
+#test-btn {
+  position: fixed;
+  bottom: 20px;
+  left: 20px;
+  padding: 10px 16px;
+  cursor: pointer;
+  font-weight: 700;
+  border-radius: 6px;
+  border: none;
+}
+
+
+@keyframes msgEntrar {
+  0% {
+    opacity: 0.01;
+    transform: translateY(14px) scale(0.97);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.chat-message {
+  animation: msgEntrar 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+
+@keyframes msgSalir {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.95);
+  }
+}
+
+@keyframes batAleteo {
+  0%, 82%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  87% {
+    transform: translateY(-2px) rotate(-5deg);
+  }
+  92% {
+    transform: translateY(-1px) rotate(5deg);
+  }
+}
+
+.chat-message {
+  animation: msgEntrar 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.chat-message.saliendo {
+  animation: msgSalir 1s ease-in forwards;
+  pointer-events: none;
+}
+
+.deco-bat {
+  transform-origin: center top;
+  animation: batAleteo 5.5s ease-in-out infinite;
+}
+
+/* Micro-brillo en el badge al caer un mensaje nuevo */
+.chat-message .username-box {
+  transition: box-shadow 0.4s ease;
+}
+
+.chat-message:not(.saliendo) .username-box {
+  box-shadow: 0 0 12px rgba(255, 35, 75, 0.45), 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-message,
+  .chat-message.saliendo,
+  .deco-bat {
+    animation: none !important;
+  }
+}
+
+@keyframes msgEntrarPrueba {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+#chat-container .chat-message {
+  animation: msgEntrarPrueba 0.35s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+
+
+/* Murciélago: aleteo sutil sin perder su centrado */
+@keyframes batAleteo {
+  0%, 80%, 100% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  85% {
+    transform: translateY(-2px) rotate(-8deg) scale(1.04);
+  }
+  92% {
+    transform: translateY(-1px) rotate(8deg) scale(1.04);
+  }
+}
+
+#chat-container .deco-bat {
+  align-self: center;
+  transform-origin: center top;
+  animation: batAleteo 4.2s ease-in-out infinite !important;
+}
+
+/* Salida suave cuando el chat alcanza el límite del ancho */
+@keyframes msgDesvanecer {
+  0% {
+    opacity: 1;
+    max-width: 460px;
+    margin-right: 0;
+    transform: translateX(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    max-width: 0;
+    margin-right: -24px; /* Compensa el gap del flex al cerrarse */
+    transform: translateX(-28px) scale(0.92);
+  }
+}
+
+#chat-container .chat-message.desapareciendo {
+  animation: msgDesvanecer 0.35s cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
+  pointer-events: none;
+  overflow: hidden;
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #chat-container .deco-bat,
+  #chat-container .chat-message.desapareciendo {
+    animation: none !important;
+  }
+}
+
+/* Flujo normal: izquierda -> derecha */
+#chat-container {
+  display: flex !important;
+  flex-direction: row !important;
+  justify-content: flex-start !important;
+  align-items: flex-start !important;
+  gap: 24px;
+  width: 100%;
+  padding: 42px 36px 28px 24px;
+  overflow: hidden;
+  /* Fade suave en el borde derecho para que al irse no corte en seco */
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 88%, transparent 100%);
+}
+
+/* Salida hacia la derecha con desenfoque */
+@keyframes msgSalidaDerechaBlur {
+  0% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translateX(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateX(75px) scale(0.95);
+  }
+}
+
+#chat-container .chat-message.desapareciendo {
+  animation: msgSalidaDerechaBlur 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+  pointer-events: none;
+}
+
+/* Si quieres que el contenedor corra suavemente cuando sale el viejo */
+#chat-container .chat-message {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#chat-container {
+  display: flex !important;
+  flex-direction: row !important;
+  justify-content: flex-start !important;
+  align-items: flex-start !important;
+  text-align: left !important;
+  margin-left: 0 !important;
+  margin-right: auto !important;
+}
+
+#chat-container > .chat-message:first-child {
+  margin-left: 14px !important;
+}
+
+#chat-container > .chat-message {
+  margin-left: 0 !important;
+  margin-right: 24px !important;
+}
+
+.badges-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.twitch-badge {
+  height: 16px;
+  width: auto;
+  object-fit: contain;
+  vertical-align: middle;
+}
+
+.twitch-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  line-height: 1.2;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+
+.twitch-badge-pill .badge-icon {
+  font-size: 11px;
+}
+
+/* Moderador: esmeralda gótico */
+.badge-mod {
+  background: linear-gradient(90deg, #0d4a2b 0%, #198754 100%);
+  color: #e9fff4;
+}
+
+/* VIP: magenta/fucsia oscuro */
+.badge-vip {
+  background: linear-gradient(90deg, #5b1147 0%, #b51f78 100%);
+  color: #ffe8f6;
+}
+
+/* Sub: dorado/carmesí */
+.badge-sub {
+  background: linear-gradient(90deg, #6e3b08 0%, #c97a16 100%);
+  color: #fff6dc;
+}
+
+/* Follower / respaldo */
+.badge-flw {
+  background: linear-gradient(90deg, #3a0912 0%, #7d1528 100%);
+  color: #ffd6de;
+}

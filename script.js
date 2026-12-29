@@ -1,0 +1,162 @@
+const MAX_MENSAJES = 4;
+const container = document.getElementById('chat-container');
+
+function actualizarRosasPorAncho(msgElement) {
+  const box = msgElement.querySelector('.message-box');
+  if (!box) return;
+
+  const ancho = box.offsetWidth;
+  msgElement.classList.remove('nivel-1', 'nivel-2', 'nivel-3');
+
+  if (ancho < 210) {
+    msgElement.classList.add('nivel-1');
+  } else if (ancho < 310) {
+    msgElement.classList.add('nivel-2');
+  } else {
+    msgElement.classList.add('nivel-3');
+  }
+}
+
+function escapeHTML(str = '') {
+  return String(str)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function agregarMensaje(nombre, texto) {
+  if (!container) return;
+
+  const safeNombre = escapeHTML(nombre);
+  const safeTexto = escapeHTML(texto);
+
+   const msgHTML = `
+    <div class="chat-message">
+      <div class="username-box">
+        <img src="img/rosa-izq.png" class="deco-rosa-izq" alt="">
+        <span class="heart-icon">♡</span>
+        <span class="username-text">${safeNombre}</span>
+        <img src="img/rosa-der-nombre.png" class="deco-rosa-der" alt="">
+      </div>
+
+      <div class="rosas-mirror">
+        <div class="lado-der">
+          <img src="img/rosa-der-2.png" class="pieza r2" alt="">
+          <img src="img/rosa-der-3.png" class="pieza r3" alt="">
+        </div>
+
+        <div class="lado-izq">
+          <img src="img/rosa-der-2.png" class="pieza r2" alt="">
+          <img src="img/rosa-der-3.png" class="pieza r3" alt="">
+        </div>
+      </div>
+
+      <div class="message-box">
+        <span class="message-text">${safeTexto}</span>
+      </div>
+
+      <img src="img/murcielago.png" class="deco-bat" alt="">
+    </div>
+
+
+  `;
+
+  container.insertAdjacentHTML('beforeend', msgHTML);
+
+  const nuevoMsg = container.lastElementChild;
+  while (container.children.length > MAX_MENSAJES) {
+    container.firstElementChild.remove();
+  }
+
+  requestAnimationFrame(() => actualizarRosasPorAncho(nuevoMsg));
+}
+
+// --- MODO PRUEBA LOCAL ---
+const mensajesPrueba = [
+  { user: 'Kuro', text: 'hola!' },
+  { user: 'Username_sdfgs', text: 'esto es un texto de prueba, para ver que tal va la cosa' },
+  { user: 'Un_Nombre_De_Usuario_Largo', text: 'ok' },
+  { user: 'Noctis_VT', text: 'si el texto es demasiado largo va a respetar el ancho máximo y empezará a bajar el marco automáticamente' },
+  { user: 'Momo', text: 'qué buen overlay gótico' },
+  { user: 'VampireBat99', text: 'jajaja se ve increíble en horizontal' }
+];
+
+let indicePrueba = 0;
+const testBtn = document.getElementById('test-btn');
+
+if (testBtn) {
+  testBtn.addEventListener('click', () => {
+    const prueba = mensajesPrueba[indicePrueba];
+    agregarMensaje(prueba.user, prueba.text);
+    indicePrueba = (indicePrueba + 1) % mensajesPrueba.length;
+  });
+}
+
+// --- STREAMELEMENTS ---
+window.addEventListener('onEventReceived', (obj) => {
+  if (!obj.detail || obj.detail.listener !== 'message') return;
+  const data = obj.detail.event?.data;
+  if (!data) return;
+  agregarMensaje(data.displayName || data.nick || 'Viewer', data.text || '');
+});
+
+const BADGE_CONFIG = {
+  broadcaster: { label: 'MOD', symbol: '★', className: 'badge-mod', title: 'Streamer' },
+  moderator:   { label: 'MOD', symbol: '⚔', className: 'badge-mod', title: 'Moderador' },
+  vip:         { label: 'VIP', symbol: '◆', className: 'badge-vip', title: 'VIP' },
+  subscriber:  { label: 'SUB', symbol: '✦', className: 'badge-sub', title: 'Suscriptor' },
+  follower:    { label: 'FLW', symbol: '♡', className: 'badge-flw', title: 'Follower' }
+};
+
+const BADGE_PRIORIDAD = ['broadcaster', 'moderator', 'vip', 'subscriber', 'follower'];
+
+function normalizarBadges(badges = [], isFollower = false) {
+  const lista = Array.isArray(badges) ? badges.slice() : [];
+
+  if (lista.length === 0 && isFollower) {
+    lista.push({ type: 'follower' });
+  }
+
+  if (lista.length === 0) {
+    return [{ type: 'follower', fallbackHeart: true }];
+  }
+
+  lista.sort((a, b) => {
+    const ia = BADGE_PRIORIDAD.indexOf(String(a?.type || '').toLowerCase());
+    const ib = BADGE_PRIORIDAD.indexOf(String(b?.type || '').toLowerCase());
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+  });
+
+  return lista.slice(0, 2);
+}
+
+function renderBadges(badges = [], isFollower = false) {
+  const items = normalizarBadges(badges, isFollower);
+
+  return items
+    .map((b) => {
+      const rawType = String(b?.type || 'follower').toLowerCase();
+      const cfg = BADGE_CONFIG[rawType] || BADGE_CONFIG.follower;
+      const safeType = escapeHTML(rawType);
+      const safeTitle = escapeHTML(cfg.title);
+
+      if (b?.url) {
+        const safeUrl = escapeHTML(b.url);
+        return `<img src="${safeUrl}" class="twitch-badge badge-${safeType}" alt="${safeTitle}" title="${safeTitle}">`;
+      }
+
+      if (b?.fallbackHeart) {
+        return `<span class="twitch-badge-pill badge-flw" title="Sin badge (corazón)">♡</span>`;
+      }
+
+      return `
+        <span class="twitch-badge-pill ${cfg.className}" title="${safeTitle}">
+          <span class="badge-icon">${escapeHTML(cfg.symbol)}</span>
+          <span class="badge-text">${escapeHTML(cfg.label)}</span>
+        </span>
+      `;
+    })
+    .join('');
+}
