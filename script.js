@@ -1,10 +1,11 @@
-const TIEMPO_VIDA_MS = 30000; // 30 segundos por mensaje (opcional)
+const TIEMPO_VIDA_MS = 30000; // 30 segundos por mensaje
 const CANAL_TWITCH = "elviravon_vt";
+const CANAL_ID = "TU_ID_AQUI"; // ← Pon aquí tu ID numérico de Twitch
 
 const container = document.getElementById('chat-container');
 
-/* ---------------- MAPA DE EMOTES ---------------- */
-const EMOTES = new Map(); // nombre -> url
+/* ---------------- DICCIONARIO DE EMOTES ---------------- */
+const EMOTES = new Map(); // nombre del emote -> URL de la imagen
 
 // Inyecta un estilo mínimo para los emotes sin tocar style.css
 (function inyectarEstiloEmotes() {
@@ -15,102 +16,62 @@ const EMOTES = new Map(); // nombre -> url
       width: auto;
       vertical-align: middle;
       margin: 0 2px;
-      image-rendering: auto;
     }
   `;
   document.head.appendChild(style);
 })();
 
+/* ---------------- CARGAR EMOTES DE TERCEROS ---------------- */
 async function cargarEmotes() {
+  // 1. BTTV del canal
   try {
-    // 1) Resolver ID del canal
-    const idResp = await fetch(`https://decapi.me/twitch/id/${CANAL_TWITCH}`);
-    const canalId = (await idResp.text()).trim();
-
-    // 2) Twitch global + canal
-    const [globalResp, canalResp] = await Promise.all([
-      fetch('https://api.twitchemotes.com/api/v4/channels/0'),
-      canalId ? fetch(`https://api.twitchemotes.com/api/v4/channels/${canalId}`) : Promise.resolve(null)
-    ]);
-
-    if (globalResp.ok) {
-      const data = await globalResp.json();
-      (data.emotes || []).forEach((e) => {
-        EMOTES.set(e.code, `https://static-cdn.jtvnw.net/emoticons/v2/${e.id}/default/dark/2.0`);
+    const r = await fetch(`https://api.betterttv.net/3/cached/users/twitch/${929813068}`);
+    if (r.ok) {
+      const d = await r.json();
+      [...(d.channelEmotes || []), ...(d.sharedEmotes || [])].forEach(e => {
+        EMOTES.set(e.code, `https://cdn.betterttv.net/emote/${e.id}/2x`);
       });
     }
+  } catch (_) {}
 
-    if (canalResp && canalResp.ok) {
-      const data = await canalResp.json();
-      (data.emotes || []).forEach((e) => {
-        EMOTES.set(e.code, `https://static-cdn.jtvnw.net/emoticons/v2/${e.id}/default/dark/2.0`);
+  // 2. 7TV del canal
+  try {
+    const r = await fetch(`https://7tv.io/v3/users/twitch/${929813068}`);
+    if (r.ok) {
+      const d = await r.json();
+      (d?.emote_set?.emotes || []).forEach(e => {
+        const host = e?.data?.host?.url;
+        if (host && e.name) EMOTES.set(e.name, `https:${host}/2x.webp`);
       });
     }
+  } catch (_) {}
 
-    // 3) BTTV del canal
-    if (canalId) {
-      try {
-        const bttvResp = await fetch(`https://api.betterttv.net/3/cached/users/twitch/${canalId}`);
-        if (bttvResp.ok) {
-          const data = await bttvResp.json();
-          const lista = [...(data.channelEmotes || []), ...(data.sharedEmotes || [])];
-          lista.forEach((e) => {
-            EMOTES.set(e.code, `https://cdn.betterttv.net/emote/${e.id}/2x`);
-          });
-        }
-      } catch (_) {}
-
-      // 4) 7TV del canal
-      try {
-        const sevenResp = await fetch(`https://7tv.io/v3/users/twitch/${canalId}`);
-        if (sevenResp.ok) {
-          const data = await sevenResp.json();
-          const set = data?.emote_set?.emotes || [];
-          set.forEach((e) => {
-            const host = e?.data?.host?.url;
-            if (host && e.name) {
-              EMOTES.set(e.name, `https:${host}/2x.webp`);
-            }
-          });
-        }
-      } catch (_) {}
-
-      // 5) FFZ del canal
-      try {
-        const ffzResp = await fetch(`https://api.frankerfacez.com/v1/room/${CANAL_TWITCH}`);
-        if (ffzResp.ok) {
-          const data = await ffzResp.json();
-          const sets = data?.sets || {};
-          Object.values(sets).forEach((set) => {
-            (set.emoticons || []).forEach((e) => {
-              const url = e?.urls?.['2'] || e?.urls?.['1'] || e?.urls?.['4'];
-              if (e.name && url) EMOTES.set(e.name, url.startsWith('//') ? `https:${url}` : url);
-            });
-          });
-        }
-      } catch (_) {}
+  // 3. FFZ del canal
+  try {
+    const r = await fetch(`https://api.frankerfacez.com/v1/room/${929813068}`);
+    if (r.ok) {
+      const d = await r.json();
+      Object.values(d?.sets || {}).forEach(set => {
+        (set.emoticons || []).forEach(e => {
+          const url = e?.urls?.['2'] || e?.urls?.['1'];
+          if (e.name && url) EMOTES.set(e.name, url.startsWith('//') ? `https:${url}` : url);
+        });
+      });
     }
-  } catch (err) {
-    console.warn('No se pudieron cargar los emotes:', err);
-  }
+  } catch (_) {}
+
+  console.log('Emotes de terceros cargados:', EMOTES.size);
 }
 
 /* ---------------- UTILIDADES ---------------- */
-
 function actualizarRosasPorAncho(msgElement) {
   const box = msgElement.querySelector('.message-box');
   if (!box) return;
-
   const ancho = box.offsetWidth;
   msgElement.classList.remove('nivel-1', 'nivel-2', 'nivel-3');
-
-  if (ancho < 200) {
-    msgElement.classList.add('nivel-1');
-  } else if (ancho < 290) {
-    msgElement.classList.add('nivel-2');
-  } else {
-    msgElement.classList.add('nivel-3');
-  }
+  if (ancho < 200) msgElement.classList.add('nivel-1');
+  else if (ancho < 290) msgElement.classList.add('nivel-2');
+  else msgElement.classList.add('nivel-3');
 }
 
 function escapeHTML(str = '') {
@@ -122,42 +83,77 @@ function escapeHTML(str = '') {
     .replaceAll("'", '&#39;');
 }
 
-/* Reemplaza palabras que coincidan con emotes por <img>, respetando HTML escapado */
-function reemplazarEmotes(textoEscapado) {
-  // Dividimos por espacios para conservar el formato básico
-  return textoEscapado
-    .split(/(\s+)/)
-    .map((parte) => {
-      if (!parte || /^\s+$/.test(parte)) return parte;
-      const url = EMOTES.get(parte);
-      if (!url) return parte;
-      return `<img src="${escapeHTML(url)}" class="chat-emote" alt="${escapeHTML(parte)}" title="${escapeHTML(parte)}">`;
-    })
-    .join('');
+/* ---------------- PARSEAR EMOTES NATIVOS DE TWITCH ---------------- */
+function parseTwitchEmotes(emotesTag) {
+  if (!emotesTag) return [];
+  const result = [];
+  emotesTag.split('/').forEach(entry => {
+    const [id, rangesStr] = entry.split(':');
+    if (!id || !rangesStr) return;
+    const ranges = rangesStr.split(',').map(r => {
+      const [s, e] = r.split('-').map(Number);
+      return [s, e];
+    });
+    result.push({ id, ranges });
+  });
+  return result;
 }
 
-/* ---------------- ELIMINAR SOLO POR TIEMPO ---------------- */
+/* ---------------- REEMPLAZAR EMOTES EN EL TEXTO ---------------- */
+function reemplazarEmotes(textoEscapado, twitchEmotes = []) {
+  // Paso 1: trabajar por caracteres (Twitch cuenta por code points)
+  const chars = Array.from(textoEscapado);
 
+  // Paso 2: marcar posiciones de emotes nativos de Twitch
+  const emoteMap = new Map(); // inicio -> { fin, id }
+  twitchEmotes.forEach(({ id, ranges }) => {
+    ranges.forEach(([start, end]) => {
+      emoteMap.set(start, { end, id });
+    });
+  });
+
+  let html = '';
+  let i = 0;
+  while (i < chars.length) {
+    if (emoteMap.has(i)) {
+      const { end, id } = emoteMap.get(i);
+      const emoteName = chars.slice(i, end + 1).join('');
+      const url = `https://static-cdn.jtvnw.net/emoticons/v2/${id}/default/dark/2.0`;
+      html += `<img src="${url}" class="chat-emote" alt="${escapeHTML(emoteName)}" title="${escapeHTML(emoteName)}">`;
+      i = end + 1;
+    } else {
+      html += chars[i];
+      i++;
+    }
+  }
+
+  // Paso 3: buscar emotes de terceros por palabra
+  return html.split(/(<[^>]+>|\s+)/).map(part => {
+    if (part.startsWith('<') || /^\s+$/.test(part) || !part) return part;
+    const url = EMOTES.get(part);
+    if (url) {
+      return `<img src="${escapeHTML(url)}" class="chat-emote" alt="${escapeHTML(part)}" title="${escapeHTML(part)}">`;
+    }
+    return part;
+  }).join('');
+}
+
+/* ---------------- ELIMINAR Y AGREGAR MENSAJES ---------------- */
 function eliminarMensaje(msgElement) {
   if (!msgElement || !msgElement.isConnected) return;
-
   const timerId = msgElement.dataset.timerId;
   if (timerId) {
     clearTimeout(Number(timerId));
     delete msgElement.dataset.timerId;
   }
-
   msgElement.remove();
 }
 
-/* ---------------- AGREGAR MENSAJE ---------------- */
-
-function agregarMensaje(nombre, texto) {
+function agregarMensaje(nombre, texto, twitchEmotes = []) {
   if (!container) return;
-
   const safeNombre = escapeHTML(nombre);
   const safeTexto = escapeHTML(texto);
-  const textoConEmotes = reemplazarEmotes(safeTexto);
+  const textoConEmotes = reemplazarEmotes(safeTexto, twitchEmotes);
 
   const msgHTML = `
     <div class="chat-message">
@@ -167,44 +163,32 @@ function agregarMensaje(nombre, texto) {
         <span class="username-text">${safeNombre}</span>
         <img src="img/rosa-der-nombre.png" class="deco-rosa-der" alt="">
       </div>
-
       <div class="rosas-mirror">
         <div class="lado-der">
           <img src="img/rosa-der-2.png" class="pieza r2" alt="">
           <img src="img/rosa-der-3.png" class="pieza r3" alt="">
         </div>
-
         <div class="lado-izq">
           <img src="img/rosa-der-2.png" class="pieza r2" alt="">
           <img src="img/rosa-der-3.png" class="pieza r3" alt="">
         </div>
       </div>
-
       <div class="message-box">
         <span class="message-text">${textoConEmotes}</span>
       </div>
-
       <img src="img/murcielago.png" class="deco-bat" alt="">
     </div>
   `;
 
-  // Nuevo mensaje SIEMPRE a la izquierda
   container.insertAdjacentHTML('afterbegin', msgHTML);
-
   const nuevoMsg = container.firstElementChild;
   requestAnimationFrame(() => actualizarRosasPorAncho(nuevoMsg));
 
-  // Temporizador de 30 s por mensaje
-  const timerId = setTimeout(() => {
-    eliminarMensaje(nuevoMsg);
-  }, TIEMPO_VIDA_MS);
+  const timerId = setTimeout(() => eliminarMensaje(nuevoMsg), TIEMPO_VIDA_MS);
   nuevoMsg.dataset.timerId = String(timerId);
-
-  // SIN límite de cantidad: los viejos se van hacia la derecha y se recortan por overflow
 }
 
-/* ---------------- CONEXIÓN AL CHAT DE TWITCH (IRC WebSocket) ---------------- */
-
+/* ---------------- CONEXIÓN AL CHAT DE TWITCH ---------------- */
 function conectarChatTwitch() {
   const ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
 
@@ -217,46 +201,36 @@ function conectarChatTwitch() {
 
   ws.onmessage = (event) => {
     const raw = event.data;
-
     if (raw.includes('PING')) {
       ws.send('PONG :tmi.twitch.tv');
       return;
     }
 
-    raw.split('\r\n').forEach((line) => {
+    raw.split('\r\n').forEach(line => {
       if (!line) return;
-
       const match = line.match(/^(?:@([^ ]+) )?:([^!]+)![^ ]+ PRIVMSG #[^ ]+ :(.*)$/);
       if (!match) return;
 
       const [, tagString, nick, texto] = match;
-
       let displayName = nick;
+      let emotesTag = '';
+
       if (tagString) {
-        const tagPairs = tagString.split(';');
-        for (const pair of tagPairs) {
+        tagString.split(';').forEach(pair => {
           const [k, v] = pair.split('=');
-          if (k === 'display-name' && v) {
-            displayName = decodeURIComponent(v);
-            break;
-          }
-        }
+          if (k === 'display-name' && v) displayName = decodeURIComponent(v);
+          if (k === 'emotes' && v) emotesTag = v;
+        });
       }
 
-      agregarMensaje(displayName, texto);
+      const twitchEmotes = parseTwitchEmotes(emotesTag);
+      agregarMensaje(displayName, texto, twitchEmotes);
     });
   };
 
-  ws.onerror = (err) => {
-    console.warn('Error en WebSocket de Twitch:', err);
-  };
-
-  ws.onclose = () => {
-    setTimeout(conectarChatTwitch, 3000);
-  };
+  ws.onerror = (err) => console.warn('Error de WebSocket:', err);
+  ws.onclose = () => setTimeout(conectarChatTwitch, 3000);
 }
 
 /* Arrancar: primero emotes, luego chat */
-cargarEmotes().finally(() => {
-  conectarChatTwitch();
-});
+cargarEmotes().finally(() => conectarChatTwitch());
