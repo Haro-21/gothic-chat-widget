@@ -2,25 +2,43 @@
   box-sizing: border-box;
 }
 
-body {
+html, body {
   margin: 0;
-  padding: 24px;
-  background: #121212;
-  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-  color: #ffffff;
+  padding: 0;
+  background: transparent;
 }
 
-  #chat-container {
-  display: flex;
-  flex-direction: row;
-  justify-content: flex-start;
-  align-items: flex-start;
+body {
+  padding: 24px;
+  background: #121212; /* Fondo negro como en tu VS Code */
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  color: #ffffff;
+  overflow: hidden;
+}
+
+#chat-container {
+  display: flex !important;
+  flex-direction: row !important;
+  justify-content: flex-start !important;
+  align-items: flex-start !important;
+  text-align: left !important;
   gap: 24px;
   width: 100%;
-  padding-top: 42px;
-  padding-bottom: 28px;
-  padding-inline: 24px;
-  overflow: hidden; /* Oculta lo que sale del borde en 720p / 1080p */
+  padding: 42px 36px 28px 24px;
+  margin-left: 0 !important;
+  margin-right: auto !important;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 88%, transparent 100%);
+}
+
+#chat-container > .chat-message:first-child {
+  margin-left: 14px !important;
+}
+
+#chat-container > .chat-message {
+  margin-left: 0 !important;
+  margin-right: 24px !important;
 }
 
 .chat-message {
@@ -32,8 +50,9 @@ body {
   max-width: 420px;
   flex-shrink: 0;
   overflow: visible;
-  margin-inline: 14px;
   overflow-y: visible;
+  will-change: transform, opacity;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Caja del usuario */
@@ -54,6 +73,11 @@ body {
   font-size: 15px;
   white-space: nowrap;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  transition: box-shadow 0.4s ease;
+}
+
+.chat-message:not(.desapareciendo):not(.saliendo) .username-box {
+  box-shadow: 0 0 12px rgba(255, 35, 75, 0.45), 0 2px 6px rgba(0, 0, 0, 0.6);
 }
 
 .deco-rosa-izq,
@@ -76,7 +100,7 @@ body {
   z-index: 15;
 }
 
-/* Rosas 2 y 3 en espejo (sin enredaderas ni rosa 1 central) */
+/* Rosas 2 y 3 en espejo */
 .rosas-mirror {
   position: relative;
   width: 100%;
@@ -177,96 +201,11 @@ body {
   width: auto;
   z-index: 8;
   pointer-events: none;
-}
-
-/* Botón de prueba */
-#test-btn {
-  position: fixed;
-  bottom: 20px;
-  left: 20px;
-  padding: 10px 16px;
-  cursor: pointer;
-  font-weight: 700;
-  border-radius: 6px;
-  border: none;
-}
-
-
-@keyframes msgEntrar {
-  0% {
-    opacity: 0.01;
-    transform: translateY(14px) scale(0.97);
-  }
-  70% {
-    opacity: 1;
-    transform: translateY(-2px) scale(1.01);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.chat-message {
-  animation: msgEntrar 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-
-@keyframes msgSalir {
-  0% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-10px) scale(0.95);
-  }
-}
-
-@keyframes batAleteo {
-  0%, 82%, 100% {
-    transform: translateY(0) rotate(0deg);
-  }
-  87% {
-    transform: translateY(-2px) rotate(-5deg);
-  }
-  92% {
-    transform: translateY(-1px) rotate(5deg);
-  }
-}
-
-.chat-message {
-  animation: msgEntrar 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform, opacity;
-}
-
-.chat-message.saliendo {
-  animation: msgSalir 1s ease-in forwards;
-  pointer-events: none;
-}
-
-.deco-bat {
   transform-origin: center top;
-  animation: batAleteo 5.5s ease-in-out infinite;
+  animation: batAleteo 4.2s ease-in-out infinite !important;
 }
 
-/* Micro-brillo en el badge al caer un mensaje nuevo */
-.chat-message .username-box {
-  transition: box-shadow 0.4s ease;
-}
-
-.chat-message:not(.saliendo) .username-box {
-  box-shadow: 0 0 12px rgba(255, 35, 75, 0.45), 0 2px 6px rgba(0, 0, 0, 0.6);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chat-message,
-  .chat-message.saliendo,
-  .deco-bat {
-    animation: none !important;
-  }
-}
-
+/* Animación de entrada */
 @keyframes msgEntrarPrueba {
   from {
     opacity: 0;
@@ -282,8 +221,7 @@ body {
   animation: msgEntrarPrueba 0.35s cubic-bezier(0.22, 1, 0.36, 1) both !important;
 }
 
-
-/* Murciélago: aleteo sutil sin perder su centrado */
+/* Aleteo del murciélago */
 @keyframes batAleteo {
   0%, 80%, 100% {
     transform: translateY(0) rotate(0deg) scale(1);
@@ -296,30 +234,25 @@ body {
   }
 }
 
-#chat-container .deco-bat {
-  align-self: center;
-  transform-origin: center top;
-  animation: batAleteo 4.2s ease-in-out infinite !important;
-}
-
-/* Salida suave cuando el chat alcanza el límite del ancho */
-@keyframes msgDesvanecer {
+/* Salida suave hacia la derecha con blur */
+@keyframes msgSalidaDerechaBlur {
   0% {
     opacity: 1;
-    max-width: 460px;
-    margin-right: 0;
+    filter: blur(0px);
     transform: translateX(0) scale(1);
+    max-width: 460px;
   }
   100% {
     opacity: 0;
+    filter: blur(8px);
+    transform: translateX(75px) scale(0.95);
     max-width: 0;
-    margin-right: -24px; /* Compensa el gap del flex al cerrarse */
-    transform: translateX(-28px) scale(0.92);
+    margin-right: -24px;
   }
 }
 
 #chat-container .chat-message.desapareciendo {
-  animation: msgDesvanecer 0.35s cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
+  animation: msgSalidaDerechaBlur 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
   pointer-events: none;
   overflow: hidden;
   min-width: 0;
@@ -327,69 +260,13 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   #chat-container .deco-bat,
+  #chat-container .chat-message,
   #chat-container .chat-message.desapareciendo {
     animation: none !important;
   }
 }
 
-/* Flujo normal: izquierda -> derecha */
-#chat-container {
-  display: flex !important;
-  flex-direction: row !important;
-  justify-content: flex-start !important;
-  align-items: flex-start !important;
-  gap: 24px;
-  width: 100%;
-  padding: 42px 36px 28px 24px;
-  overflow: hidden;
-  /* Fade suave en el borde derecho para que al irse no corte en seco */
-  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 88%, transparent 100%);
-  mask-image: linear-gradient(to right, #000 0%, #000 88%, transparent 100%);
-}
-
-/* Salida hacia la derecha con desenfoque */
-@keyframes msgSalidaDerechaBlur {
-  0% {
-    opacity: 1;
-    filter: blur(0px);
-    transform: translateX(0) scale(1);
-  }
-  100% {
-    opacity: 0;
-    filter: blur(8px);
-    transform: translateX(75px) scale(0.95);
-  }
-}
-
-#chat-container .chat-message.desapareciendo {
-  animation: msgSalidaDerechaBlur 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
-  pointer-events: none;
-}
-
-/* Si quieres que el contenedor corra suavemente cuando sale el viejo */
-#chat-container .chat-message {
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-#chat-container {
-  display: flex !important;
-  flex-direction: row !important;
-  justify-content: flex-start !important;
-  align-items: flex-start !important;
-  text-align: left !important;
-  margin-left: 0 !important;
-  margin-right: auto !important;
-}
-
-#chat-container > .chat-message:first-child {
-  margin-left: 14px !important;
-}
-
-#chat-container > .chat-message {
-  margin-left: 0 !important;
-  margin-right: 24px !important;
-}
-
+/* Badges de Twitch */
 .badges-wrap {
   display: inline-flex;
   align-items: center;
@@ -422,25 +299,21 @@ body {
   font-size: 11px;
 }
 
-/* Moderador: esmeralda gótico */
 .badge-mod {
   background: linear-gradient(90deg, #0d4a2b 0%, #198754 100%);
   color: #e9fff4;
 }
 
-/* VIP: magenta/fucsia oscuro */
 .badge-vip {
   background: linear-gradient(90deg, #5b1147 0%, #b51f78 100%);
   color: #ffe8f6;
 }
 
-/* Sub: dorado/carmesí */
 .badge-sub {
   background: linear-gradient(90deg, #6e3b08 0%, #c97a16 100%);
   color: #fff6dc;
 }
 
-/* Follower / respaldo */
 .badge-flw {
   background: linear-gradient(90deg, #3a0912 0%, #7d1528 100%);
   color: #ffd6de;
